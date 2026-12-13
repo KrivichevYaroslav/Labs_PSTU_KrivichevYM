@@ -1,35 +1,37 @@
-#include <iostream> // подключаем библиотеку ввода-вывода 
-#include <cmath> // подключаем математические функции  
-using namespace std; // используем стандартное пространство имён 
-int main() // главная функция  
+#include <iostream>
+#include <cmath>
+using namespace std;
+
+int main()
 {
-    double a = 0.1; // левая граница диапазона: 0.1 
-    double b = 1.0; // правая граница диапазона: 1.0 
-    int k = 10; // k заданное по условию 
-    int n = 20; // n заданное по условию 
-    double eps = 0.0001; // заданная точность эпсилон 
-    double h = (b - a) / k; // шаг изменения x 
-    double x = a; // начальное значение x 
-    for (int i = 0; i <= k; i++) // внешний цикл: изменение параметра x  
+    double a = 0.1;
+    double b = 1.0;
+    int k = 10;
+    int n = 20;
+    double eps = 0.0001;
+    double h = (b - a) / k;
+    double x = a;
+    for (int i = 0; i <= k; i++)
     {
-        double SN = 1.0, fact = 1.0; // сумма для заданного n и факториал j! 
-        for (int j = 1; j <= n; j++) // внутренний цикл: j от 1 до n 
+        double SN = 1.0, fact = 1.0; // сумма для заданного n
+        for (int j = 1; j <= n; j++)
         {
-            fact *= j; // вычисляем факториал j! 
-            SN += cos(j * x) / fact; // прибавляем член ряда cos(j*x)/j! 
+            fact *= j;
+            SN += cos(j * x) / fact;
         }
-        double SE = 1.0, fact_m = 1.0; // сумма для заданной точности и m! 
-        int m = 1; // номер первого члена  
-        double an = cos(m * x) / fact_m; // вычисляем первый член 
-        while (fabs(an) >= eps) // внутренний цикл: пока модуль (an) >= eps 
+        double SE = 1.0, fact_m = 1.0; // сумма для точности eps
+        int m = 1;
+        double an = cos(m * x) / fact_m;
+        while (fabs(an) >= eps)
         {
-            SE += an; // прибавляем текущий член к сумме 
-            m++; fact_m *= m; // переходим к следующему номеру и факториалу 
-            an = cos(m * x) / fact_m; // вычисляем следующий член 
+            SE += an;
+            m++;
+            fact_m *= m;
+            an = cos(m * x) / fact_m;
         }
-        double Y = exp(cos(x)) * cos(sin(x)); // значение функции y  
-        cout << "X=" << x << "  SN=" << SN << "  SE=" << SE << "  Y=" << Y << endl; // Вывод результатов пунктов а и б, а также сама функция  
-        x += h; // переходим к следующему x 
+        double Y = exp(cos(x)) * cos(sin(x)); // контрольное значение
+        cout << "X=" << x << "  SN=" << SN << "  SE=" << SE << "  Y=" << Y << endl;
+        x += h;
     }
-    return 0; // возвращаем 0 
+    return 0;
 }
