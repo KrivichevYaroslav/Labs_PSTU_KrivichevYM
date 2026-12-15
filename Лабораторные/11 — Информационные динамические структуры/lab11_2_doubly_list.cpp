@@ -147,10 +147,10 @@ Node* loadFromFile(const char* filename)
 int main()
 {
     setlocale(LC_ALL, ".UTF8");
-    const char* filename = "list.txt";
+    const char* filename = "doubly_list.txt";
 
     int n;
-    cout << "Введите количество элементов списка: ";
+    cout << "Введите количество элементов двунаправленного списка: ";
     cin >> n;
     if (n <= 0)
     {
