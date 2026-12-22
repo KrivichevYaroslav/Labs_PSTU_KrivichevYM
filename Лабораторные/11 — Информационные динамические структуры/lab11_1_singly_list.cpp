@@ -1,204 +1,293 @@
-#define _CRT_SECURE_NO_WARNINGS
 #include <iostream>
-#include <cstdio>
 #include <clocale>
+
 using namespace std;
 
-struct Node
+struct SNode
 {
     int key;
-    Node* next;
+    SNode* next;
 };
 
-void appendNode(Node*& head, Node*& tail, int value)
-{
-    Node* node = new Node{value, nullptr};
-    if (tail != nullptr)
-        tail->next = node;
-    else
-        head = node;
-    tail = node;
-}
-
-Node* createList(int n)
-{
-    Node* head = nullptr;
-    Node* tail = nullptr;
-    for (int i = 0; i < n; i++)
-    {
-        int val;
-        cin >> val;
-        appendNode(head, tail, val);
-    }
-    return head;
-}
-
-void printList(const Node* head)
+void sPrint(const SNode* head)
 {
     if (head == nullptr)
     {
         cout << "Список пустой" << endl;
         return;
     }
-    const Node* p = head;
+
+    const SNode* p = head;
     while (p != nullptr)
     {
-        cout << p->key << " ";
+        cout << p->key << (p->next != nullptr ? " " : "");
         p = p->next;
     }
     cout << endl;
 }
 
-void insertAt(Node*& head, int pos, int value)
+int sLen(const SNode* head)
 {
-    Node* node = new Node{value, nullptr};
-    if (head == nullptr || pos <= 1)
-    {
-        node->next = head;
-        head = node;
-        return;
-    }
-
-    Node* cur = head;
-    int idx = 1;
-    while (cur->next != nullptr && idx < pos - 1)
-    {
-        cur = cur->next;
-        idx++;
-    }
-
-    node->next = cur->next;
-    cur->next = node;
-}
-
-void removeLastK(Node*& head, int k)
-{
-    if (head == nullptr || k <= 0)
-        return;
-
     int len = 0;
-    Node* cur = head;
-    while (cur != nullptr)
-    {
-        len++;
-        cur = cur->next;
-    }
-
-    if (k >= len)
-    {
-        while (head != nullptr)
-        {
-            Node* victim = head;
-            head = head->next;
-            delete victim;
-        }
-        return;
-    }
-
-    int keep = len - k;
-    cur = head;
-    for (int i = 1; i < keep; i++)
-        cur = cur->next;
-
-    Node* del = cur->next;
-    cur->next = nullptr;
-    while (del != nullptr)
-    {
-        Node* next = del->next;
-        delete del;
-        del = next;
-    }
-}
-
-bool saveToFile(const Node* head, const char* filename)
-{
-    FILE* f = fopen(filename, "w");
-    if (!f)
-    {
-        perror("Ошибка открытия файла для записи");
-        return false;
-    }
-    const Node* p = head;
+    const SNode* p = head;
     while (p != nullptr)
     {
-        fprintf(f, "%d\n", p->key);
+        len++;
         p = p->next;
     }
-    fclose(f);
-    return true;
+    return len;
 }
 
-void destroyList(Node*& head)
+SNode* sPushFront(SNode* head, int val)
+{
+    SNode* p = new SNode;
+    p->key = val;
+    p->next = head;
+    return p;
+}
+
+SNode* sPushBack(SNode* head, int val)
+{
+    SNode* p = new SNode;
+    p->key = val;
+    p->next = nullptr;
+
+    if (head == nullptr)
+    {
+        return p;
+    }
+
+    SNode* curr = head;
+    while (curr->next != nullptr)
+    {
+        curr = curr->next;
+    }
+    curr->next = p;
+    return head;
+}
+
+SNode* sInsertAtIndex(SNode* head, int index, int val)
+{
+    int len = sLen(head);
+    if (index <= 0 || head == nullptr)
+    {
+        return sPushFront(head, val);
+    }
+    if (index >= len)
+    {
+        return sPushBack(head, val);
+    }
+
+    SNode* prev = head;
+    for (int i = 0; i < index - 1 && prev->next != nullptr; i++)
+    {
+        prev = prev->next;
+    }
+
+    SNode* p = new SNode;
+    p->key = val;
+    p->next = prev->next;
+    prev->next = p;
+    return head;
+}
+
+SNode* sInsertBeforeValue(SNode* head, int targetVal, int newVal)
+{
+    if (head == nullptr)
+    {
+        return nullptr;
+    }
+    if (head->key == targetVal)
+    {
+        return sPushFront(head, newVal);
+    }
+
+    SNode* prev = head;
+    while (prev->next != nullptr && prev->next->key != targetVal)
+    {
+        prev = prev->next;
+    }
+
+    if (prev->next != nullptr)
+    {
+        SNode* p = new SNode;
+        p->key = newVal;
+        p->next = prev->next;
+        prev->next = p;
+    }
+    return head;
+}
+
+SNode* sInsertAfterValue(SNode* head, int targetVal, int newVal)
+{
+    SNode* curr = head;
+    while (curr != nullptr && curr->key != targetVal)
+    {
+        curr = curr->next;
+    }
+
+    if (curr != nullptr)
+    {
+        SNode* p = new SNode;
+        p->key = newVal;
+        p->next = curr->next;
+        curr->next = p;
+    }
+    return head;
+}
+
+SNode* sDeleteKFromIndex(SNode* head, int startIdx, int k)
+{
+    int len = sLen(head);
+    if (head == nullptr || k <= 0 || startIdx < 0 || startIdx >= len)
+    {
+        return head;
+    }
+
+    SNode* prev = nullptr;
+    SNode* curr = head;
+    for (int i = 0; i < startIdx && curr != nullptr; i++)
+    {
+        prev = curr;
+        curr = curr->next;
+    }
+
+    int deleted = 0;
+    while (curr != nullptr && deleted < k)
+    {
+        SNode* victim = curr;
+        curr = curr->next;
+        if (prev == nullptr)
+        {
+            head = curr;
+        }
+        else
+        {
+            prev->next = curr;
+        }
+        delete victim;
+        deleted++;
+    }
+    return head;
+}
+
+SNode* sAddKFromIndex(SNode* head, int startIdx, int k)
+{
+    if (k <= 0)
+    {
+        return head;
+    }
+
+    int pos = (startIdx < 0) ? 0 : startIdx;
+    for (int i = 0; i < k; i++)
+    {
+        int x;
+        cout << "Введите новый элемент (" << i + 1 << " из " << k << "): ";
+        cin >> x;
+        head = sInsertAtIndex(head, pos + i, x);
+    }
+    return head;
+}
+
+SNode* sSortInsertionAsc(SNode* head)
+{
+    SNode* sorted = nullptr;
+    while (head != nullptr)
+    {
+        SNode* node = head;
+        head = head->next;
+
+        if (sorted == nullptr || node->key <= sorted->key)
+        {
+            node->next = sorted;
+            sorted = node;
+        }
+        else
+        {
+            SNode* curr = sorted;
+            while (curr->next != nullptr && curr->next->key < node->key)
+            {
+                curr = curr->next;
+            }
+            node->next = curr->next;
+            curr->next = node;
+        }
+    }
+    return sorted;
+}
+
+SNode* sDestroy(SNode* head)
 {
     while (head != nullptr)
     {
-        Node* next = head->next;
-        delete head;
-        head = next;
+        SNode* del = head;
+        head = head->next;
+        delete del;
     }
-}
-
-Node* loadFromFile(const char* filename)
-{
-    FILE* f = fopen(filename, "r");
-    if (!f)
-    {
-        perror("Ошибка открытия файла для чтения");
-        return nullptr;
-    }
-    Node* head = nullptr;
-    Node* tail = nullptr;
-    int val;
-    while (fscanf(f, "%d", &val) == 1)
-        appendNode(head, tail, val);
-    fclose(f);
-    return head;
+    return nullptr;
 }
 
 int main()
 {
     setlocale(LC_ALL, ".UTF8");
-    const char* filename = "singly_list.txt";
 
-    int n;
-    cout << "Введите количество элементов однонаправленного списка: ";
+    int n, val, idx, targetVal, k;
+    cout << "=== ОДНОНАПРАВЛЕННЫЙ СПИСОК ===" << endl;
+    cout << "Введите количество элементов: ";
     cin >> n;
-    if (n <= 0)
-    {
-        cout << "Количество элементов должно быть положительным." << endl;
-        return 1;
-    }
 
+    SNode* head = nullptr;
     cout << "Введите " << n << " целых чисел: ";
-    Node* head = createList(n);
-    cout << "Исходный список: ";
-    printList(head);
+    for (int i = 0; i < n; i++)
+    {
+        int x;
+        cin >> x;
+        head = sPushBack(head, x);
+    }
+    cout << "1. Исходный список: ";
+    sPrint(head);
 
-    int pos, newVal;
-    cout << "Введите номер позиции (1..) и значение для добавления: ";
-    cin >> pos >> newVal;
-    insertAt(head, pos, newVal);
-    cout << "После добавления: ";
-    printList(head);
+    cout << "Введите базовое значение для вставок, индекс (с 0) и искомый элемент: ";
+    cin >> val >> idx >> targetVal;
 
-    int k;
-    cout << "Введите количество удаляемых элементов с конца (K): ";
-    cin >> k;
-    removeLastK(head, k);
-    cout << "После удаления " << k << " элементов с конца: ";
-    printList(head);
+    head = sPushFront(head, val);
+    cout << "2а. Вставка " << val << " в начало: ";
+    sPrint(head);
 
-    if (saveToFile(head, filename))
-        cout << "Список записан в файл " << filename << "." << endl;
+    head = sPushBack(head, val + 1);
+    cout << "2б. Вставка " << val + 1 << " в конец: ";
+    sPrint(head);
 
-    destroyList(head);
-    cout << "После уничтожения: ";
-    printList(head);
+    head = sInsertAtIndex(head, idx, val + 2);
+    cout << "2в. Вставка " << val + 2 << " по индексу " << idx << ": ";
+    sPrint(head);
 
-    head = loadFromFile(filename);
-    cout << "После восстановления из файла: ";
-    printList(head);
+    head = sInsertBeforeValue(head, targetVal, val + 3);
+    cout << "3а. Вставка " << val + 3 << " перед " << targetVal << ": ";
+    sPrint(head);
 
-    destroyList(head);
+    head = sInsertAfterValue(head, targetVal, val + 4);
+    cout << "3б. Вставка " << val + 4 << " после " << targetVal << ": ";
+    sPrint(head);
+
+    cout << "Введите индекс (с 0) и количество K для удаления и добавления: ";
+    cin >> idx >> k;
+
+    head = sDeleteKFromIndex(head, idx, k);
+    cout << "4а. Удаление " << k << " эл. с индекса " << idx << ": ";
+    sPrint(head);
+
+    head = sAddKFromIndex(head, idx, k);
+    cout << "4б. Добавление " << k << " эл. с индекса " << idx << ": ";
+    sPrint(head);
+
+    head = sSortInsertionAsc(head);
+    cout << "6. Сортировка вставками (по возрастанию): ";
+    sPrint(head);
+
+    head = sDestroy(head);
+    cout << "7. После удаления списка: ";
+    sPrint(head);
+
     return 0;
 }

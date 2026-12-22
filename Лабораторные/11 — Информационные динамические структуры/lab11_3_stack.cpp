@@ -1,193 +1,281 @@
-#define _CRT_SECURE_NO_WARNINGS
 #include <iostream>
-#include <cstdio>
 #include <clocale>
+
 using namespace std;
 
-struct Node
+struct StNode
 {
     int key;
-    Node* next;
+    StNode* next;
 };
 
 struct Stack
 {
-    Node* head;
+    StNode* top;
     int size;
 };
 
-void initStack(Stack& st)
+void stInit(Stack& st)
 {
-    st.head = nullptr;
+    st.top = nullptr;
     st.size = 0;
 }
 
-bool isEmpty(const Stack& st)
+void stPush(Stack& st, int val)
 {
-    return st.head == nullptr;
-}
-
-void push(Stack& st, int value)
-{
-    Node* node = new Node{value, st.head};
-    st.head = node;
+    StNode* p = new StNode;
+    p->key = val;
+    p->next = st.top;
+    st.top = p;
     st.size++;
 }
 
-bool pop(Stack& st, int& value)
+int stPop(Stack& st)
 {
-    if (isEmpty(st))
-        return false;
-    Node* victim = st.head;
-    value = victim->key;
-    st.head = victim->next;
-    delete victim;
-    st.size--;
-    return true;
-}
-
-void createStack(Stack& st, int n)
-{
-    initStack(st);
-    for (int i = 0; i < n; i++)
+    if (st.top == nullptr)
     {
-        int val;
-        cin >> val;
-        push(st, val);
+        return 0;
     }
+    StNode* del = st.top;
+    int val = del->key;
+    st.top = st.top->next;
+    delete del;
+    st.size--;
+    return val;
 }
 
-void printStack(const Stack& st)
+void stPrint(const Stack& st)
 {
-    if (isEmpty(st))
+    if (st.top == nullptr)
     {
         cout << "Стек пустой" << endl;
         return;
     }
-    const Node* p = st.head;
+
+    const StNode* p = st.top;
     while (p != nullptr)
     {
-        cout << p->key << " ";
+        cout << p->key << (p->next != nullptr ? " " : "");
         p = p->next;
     }
     cout << endl;
 }
 
-void insertAt(Stack& st, int pos, int value)
+void stPushBack(Stack& st, int val)
 {
     Stack tmp;
-    initStack(tmp);
-    int limit = pos - 1;
-    if (limit < 0) limit = 0;
-    if (limit > st.size) limit = st.size;
-
-    int x;
-    for (int i = 0; i < limit; i++)
+    stInit(tmp);
+    while (st.top != nullptr)
     {
-        pop(st, x);
-        push(tmp, x);
+        stPush(tmp, stPop(st));
     }
-    push(st, value);
-    while (pop(tmp, x))
-        push(st, x);
-}
-
-void removeTopK(Stack& st, int k)
-{
-    int x;
-    for (int i = 0; i < k && !isEmpty(st); i++)
-        pop(st, x);
-}
-
-void clearStack(Stack& st)
-{
-    int x;
-    while (pop(st, x));
-}
-
-bool saveToFile(const Stack& st, const char* filename)
-{
-    FILE* f = fopen(filename, "w");
-    if (!f)
+    stPush(st, val);
+    while (tmp.top != nullptr)
     {
-        perror("Ошибка открытия файла для записи");
-        return false;
+        stPush(st, stPop(tmp));
     }
-    const Node* p = st.head;
-    while (p != nullptr)
-    {
-        fprintf(f, "%d\n", p->key);
-        p = p->next;
-    }
-    fclose(f);
-    return true;
 }
 
-void loadFromFile(Stack& st, const char* filename)
+void stInsertAtIndex(Stack& st, int index, int val)
 {
-    FILE* f = fopen(filename, "r");
-    if (!f)
+    if (index <= 0 || st.top == nullptr)
     {
-        perror("Ошибка открытия файла для чтения");
+        stPush(st, val);
         return;
     }
-    Stack tmp;
-    initStack(tmp);
-    int val;
-    while (fscanf(f, "%d", &val) == 1)
-        push(tmp, val);
-    fclose(f);
+    if (index >= st.size)
+    {
+        stPushBack(st, val);
+        return;
+    }
 
-    clearStack(st);
-    while (pop(tmp, val))
-        push(st, val);
+    Stack tmp;
+    stInit(tmp);
+    for (int i = 0; i < index && st.top != nullptr; i++)
+    {
+        stPush(tmp, stPop(st));
+    }
+    stPush(st, val);
+    while (tmp.top != nullptr)
+    {
+        stPush(st, stPop(tmp));
+    }
+}
+
+void stInsertBeforeValue(Stack& st, int targetVal, int newVal)
+{
+    Stack tmp;
+    stInit(tmp);
+    while (st.top != nullptr && st.top->key != targetVal)
+    {
+        stPush(tmp, stPop(st));
+    }
+    if (st.top != nullptr)
+    {
+        stPush(st, newVal);
+    }
+    while (tmp.top != nullptr)
+    {
+        stPush(st, stPop(tmp));
+    }
+}
+
+void stInsertAfterValue(Stack& st, int targetVal, int newVal)
+{
+    Stack tmp;
+    stInit(tmp);
+    while (st.top != nullptr && st.top->key != targetVal)
+    {
+        stPush(tmp, stPop(st));
+    }
+    if (st.top != nullptr)
+    {
+        stPush(tmp, stPop(st));
+        stPush(st, newVal);
+    }
+    while (tmp.top != nullptr)
+    {
+        stPush(st, stPop(tmp));
+    }
+}
+
+void stDeleteKFromIndex(Stack& st, int startIdx, int k)
+{
+    if (st.top == nullptr || k <= 0 || startIdx < 0 || startIdx >= st.size)
+    {
+        return;
+    }
+
+    Stack tmp;
+    stInit(tmp);
+    for (int i = 0; i < startIdx && st.top != nullptr; i++)
+    {
+        stPush(tmp, stPop(st));
+    }
+    for (int i = 0; i < k && st.top != nullptr; i++)
+    {
+        stPop(st);
+    }
+    while (tmp.top != nullptr)
+    {
+        stPush(st, stPop(tmp));
+    }
+}
+
+void stAddKFromIndex(Stack& st, int startIdx, int k)
+{
+    if (k <= 0)
+    {
+        return;
+    }
+
+    int pos = (startIdx < 0) ? 0 : startIdx;
+    for (int i = 0; i < k; i++)
+    {
+        int x;
+        cout << "Введите новый элемент (" << i + 1 << " из " << k << "): ";
+        cin >> x;
+        stInsertAtIndex(st, pos + i, x);
+    }
+}
+
+void stSortInsertionAsc(Stack& st)
+{
+    Stack sorted;
+    stInit(sorted);
+
+    while (st.top != nullptr)
+    {
+        int keyVal = stPop(st);
+        int moved = 0;
+        while (sorted.top != nullptr && sorted.top->key > keyVal)
+        {
+            stPush(st, stPop(sorted));
+            moved++;
+        }
+        stPush(sorted, keyVal);
+        for (int i = 0; i < moved; i++)
+        {
+            stPush(sorted, stPop(st));
+        }
+    }
+
+    while (sorted.top != nullptr)
+    {
+        stPush(st, stPop(sorted));
+    }
+}
+
+void stDestroy(Stack& st)
+{
+    while (st.top != nullptr)
+    {
+        stPop(st);
+    }
 }
 
 int main()
 {
     setlocale(LC_ALL, ".UTF8");
-    const char* filename = "stack.txt";
 
-    int n;
-    cout << "Введите количество элементов стека: ";
+    int n, val, idx, targetVal, k;
+    cout << "=== СТЕК (LIFO) ===" << endl;
+    cout << "Введите количество элементов: ";
     cin >> n;
-    if (n <= 0)
-    {
-        cout << "Количество элементов должно быть положительным." << endl;
-        return 1;
-    }
 
     Stack st;
+    stInit(st);
     cout << "Введите " << n << " целых чисел: ";
-    createStack(st, n);
-    cout << "Исходный стек (от вершины): ";
-    printStack(st);
+    for (int i = 0; i < n; i++)
+    {
+        int x;
+        cin >> x;
+        stPush(st, x);
+    }
+    cout << "1. Исходный стек (от вершины): ";
+    stPrint(st);
 
-    int pos, newVal;
-    cout << "Введите номер позиции от вершины (1..) и значение для добавления: ";
-    cin >> pos >> newVal;
-    insertAt(st, pos, newVal);
-    cout << "После добавления: ";
-    printStack(st);
+    cout << "Введите базовое значение для вставок, индекс (с 0) и искомый элемент: ";
+    cin >> val >> idx >> targetVal;
 
-    int k;
-    cout << "Введите количество удаляемых элементов с вершины стека (K): ";
-    cin >> k;
-    removeTopK(st, k);
-    cout << "После удаления " << k << " элементов: ";
-    printStack(st);
+    stPush(st, val);
+    cout << "2а. Вставка " << val << " в начало (вершину): ";
+    stPrint(st);
 
-    if (saveToFile(st, filename))
-        cout << "Стек записан в файл " << filename << "." << endl;
+    stPushBack(st, val + 1);
+    cout << "2б. Вставка " << val + 1 << " в конец (основание): ";
+    stPrint(st);
 
-    clearStack(st);
-    cout << "После уничтожения: ";
-    printStack(st);
+    stInsertAtIndex(st, idx, val + 2);
+    cout << "2в. Вставка " << val + 2 << " по индексу " << idx << ": ";
+    stPrint(st);
 
-    loadFromFile(st, filename);
-    cout << "После восстановления из файла: ";
-    printStack(st);
+    stInsertBeforeValue(st, targetVal, val + 3);
+    cout << "3а. Вставка " << val + 3 << " перед " << targetVal << ": ";
+    stPrint(st);
 
-    clearStack(st);
+    stInsertAfterValue(st, targetVal, val + 4);
+    cout << "3б. Вставка " << val + 4 << " после " << targetVal << ": ";
+    stPrint(st);
+
+    cout << "Введите индекс (с 0) и количество K для удаления и добавления: ";
+    cin >> idx >> k;
+
+    stDeleteKFromIndex(st, idx, k);
+    cout << "4а. Удаление " << k << " эл. с индекса " << idx << ": ";
+    stPrint(st);
+
+    stAddKFromIndex(st, idx, k);
+    cout << "4б. Добавление " << k << " эл. с индекса " << idx << ": ";
+    stPrint(st);
+
+    stSortInsertionAsc(st);
+    cout << "6. Сортировка вставками (по возрастанию): ";
+    stPrint(st);
+
+    stDestroy(st);
+    cout << "7. После удаления стека: ";
+    stPrint(st);
+
     return 0;
 }

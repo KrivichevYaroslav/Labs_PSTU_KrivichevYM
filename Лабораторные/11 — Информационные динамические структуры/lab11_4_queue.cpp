@@ -1,218 +1,280 @@
-#define _CRT_SECURE_NO_WARNINGS
 #include <iostream>
-#include <cstdio>
 #include <clocale>
+
 using namespace std;
 
-struct Node
+struct QNode
 {
     int key;
-    Node* next;
+    QNode* next;
 };
 
 struct Queue
 {
-    Node* head;
-    Node* tail;
+    QNode* front;
+    QNode* rear;
     int size;
 };
 
-void initQueue(Queue& q)
+void qInit(Queue& q)
 {
-    q.head = nullptr;
-    q.tail = nullptr;
+    q.front = nullptr;
+    q.rear = nullptr;
     q.size = 0;
 }
 
-bool isEmpty(const Queue& q)
+void qPush(Queue& q, int val)
 {
-    return q.size == 0;
-}
+    QNode* p = new QNode;
+    p->key = val;
+    p->next = nullptr;
 
-void pushBack(Queue& q, int value)
-{
-    Node* node = new Node{value, nullptr};
-    if (!isEmpty(q))
+    if (q.rear == nullptr)
     {
-        q.tail->next = node;
-        q.tail = node;
+        q.front = p;
+        q.rear = p;
     }
     else
     {
-        q.head = node;
-        q.tail = node;
+        q.rear->next = p;
+        q.rear = p;
     }
     q.size++;
 }
 
-bool popFront(Queue& q, int& value)
+int qPop(Queue& q)
 {
-    if (isEmpty(q))
-        return false;
-    Node* victim = q.head;
-    value = victim->key;
-    q.head = victim->next;
-    delete victim;
-    q.size--;
-    if (q.size == 0)
-        q.tail = nullptr;
-    return true;
-}
-
-void createQueue(Queue& q, int n)
-{
-    initQueue(q);
-    for (int i = 0; i < n; i++)
+    if (q.front == nullptr)
     {
-        int val;
-        cin >> val;
-        pushBack(q, val);
+        return 0;
     }
+
+    QNode* del = q.front;
+    int val = del->key;
+    q.front = q.front->next;
+    if (q.front == nullptr)
+    {
+        q.rear = nullptr;
+    }
+    delete del;
+    q.size--;
+    return val;
 }
 
-void printQueue(const Queue& q)
+void qPrint(const Queue& q)
 {
-    if (isEmpty(q))
+    if (q.front == nullptr)
     {
         cout << "Очередь пуста" << endl;
         return;
     }
-    const Node* p = q.head;
+
+    const QNode* p = q.front;
     while (p != nullptr)
     {
-        cout << p->key << " ";
+        cout << p->key << (p->next != nullptr ? " " : "");
         p = p->next;
     }
     cout << endl;
 }
 
-void insertAt(Queue& q, int pos, int value)
+void qPushFront(Queue& q, int val)
 {
     int oldSize = q.size;
-    int before = pos - 1;
-    if (before < 0) before = 0;
-    if (before > oldSize) before = oldSize;
-
-    int x;
-    for (int i = 0; i < before; i++)
+    qPush(q, val);
+    for (int i = 0; i < oldSize; i++)
     {
-        popFront(q, x);
-        pushBack(q, x);
-    }
-    pushBack(q, value);
-    for (int i = before; i < oldSize; i++)
-    {
-        popFront(q, x);
-        pushBack(q, x);
+        qPush(q, qPop(q));
     }
 }
 
-void removeLastK(Queue& q, int k)
+void qInsertAtIndex(Queue& q, int index, int val)
 {
-    if (isEmpty(q) || k <= 0)
-        return;
-
-    int keep = q.size - k;
-    int x;
-    if (keep <= 0)
+    if (index <= 0 || q.front == nullptr)
     {
-        while (popFront(q, x));
+        qPushFront(q, val);
+        return;
+    }
+    if (index >= q.size)
+    {
+        qPush(q, val);
         return;
     }
 
-    for (int i = 0; i < keep; i++)
+    int oldSize = q.size;
+    for (int i = 0; i < oldSize; i++)
     {
-        popFront(q, x);
-        pushBack(q, x);
+        if (i == index)
+        {
+            qPush(q, val);
+        }
+        qPush(q, qPop(q));
     }
+}
+
+void qInsertBeforeValue(Queue& q, int targetVal, int newVal)
+{
+    int oldSize = q.size;
+    bool inserted = false;
+    for (int i = 0; i < oldSize; i++)
+    {
+        int cur = qPop(q);
+        if (!inserted && cur == targetVal)
+        {
+            qPush(q, newVal);
+            inserted = true;
+        }
+        qPush(q, cur);
+    }
+}
+
+void qInsertAfterValue(Queue& q, int targetVal, int newVal)
+{
+    int oldSize = q.size;
+    bool inserted = false;
+    for (int i = 0; i < oldSize; i++)
+    {
+        int cur = qPop(q);
+        qPush(q, cur);
+        if (!inserted && cur == targetVal)
+        {
+            qPush(q, newVal);
+            inserted = true;
+        }
+    }
+}
+
+void qDeleteKFromIndex(Queue& q, int startIdx, int k)
+{
+    if (q.front == nullptr || k <= 0 || startIdx < 0 || startIdx >= q.size)
+    {
+        return;
+    }
+
+    int oldSize = q.size;
+    for (int i = 0; i < oldSize; i++)
+    {
+        int cur = qPop(q);
+        if (i < startIdx || i >= startIdx + k)
+        {
+            qPush(q, cur);
+        }
+    }
+}
+
+void qAddKFromIndex(Queue& q, int startIdx, int k)
+{
+    if (k <= 0)
+    {
+        return;
+    }
+
+    int pos = (startIdx < 0) ? 0 : startIdx;
     for (int i = 0; i < k; i++)
-        popFront(q, x);
-}
-
-void clearQueue(Queue& q)
-{
-    int x;
-    while (popFront(q, x));
-}
-
-bool saveToFile(const Queue& q, const char* filename)
-{
-    FILE* f = fopen(filename, "w");
-    if (!f)
     {
-        perror("Ошибка открытия файла для записи");
-        return false;
+        int x;
+        cout << "Введите новый элемент (" << i + 1 << " из " << k << "): ";
+        cin >> x;
+        qInsertAtIndex(q, pos + i, x);
     }
-    const Node* p = q.head;
-    while (p != nullptr)
-    {
-        fprintf(f, "%d\n", p->key);
-        p = p->next;
-    }
-    fclose(f);
-    return true;
 }
 
-void loadFromFile(Queue& q, const char* filename)
+void qSortInsertionAsc(Queue& q)
 {
-    FILE* f = fopen(filename, "r");
-    if (!f)
+    if (q.front == nullptr || q.front->next == nullptr)
     {
-        perror("Ошибка открытия файла для чтения");
         return;
     }
-    clearQueue(q);
-    int val;
-    while (fscanf(f, "%d", &val) == 1)
-        pushBack(q, val);
-    fclose(f);
+
+    for (QNode* curr = q.front->next; curr != nullptr; curr = curr->next)
+    {
+        int keyVal = curr->key;
+        QNode* p = q.front;
+        while (p != curr && p->key <= keyVal)
+        {
+            p = p->next;
+        }
+        while (p != curr)
+        {
+            int tmp = p->key;
+            p->key = keyVal;
+            keyVal = tmp;
+            p = p->next;
+        }
+        curr->key = keyVal;
+    }
+}
+
+void qDestroy(Queue& q)
+{
+    while (q.front != nullptr)
+    {
+        qPop(q);
+    }
 }
 
 int main()
 {
     setlocale(LC_ALL, ".UTF8");
-    const char* filename = "queue.txt";
 
-    int n;
-    cout << "Введите количество элементов очереди: ";
+    int n, val, idx, targetVal, k;
+    cout << "=== ОЧЕРЕДЬ (FIFO) ===" << endl;
+    cout << "Введите количество элементов: ";
     cin >> n;
-    if (n <= 0)
-    {
-        cout << "Количество элементов должно быть положительным." << endl;
-        return 1;
-    }
 
     Queue q;
+    qInit(q);
     cout << "Введите " << n << " целых чисел: ";
-    createQueue(q, n);
-    cout << "Исходная очередь: ";
-    printQueue(q);
+    for (int i = 0; i < n; i++)
+    {
+        int x;
+        cin >> x;
+        qPush(q, x);
+    }
+    cout << "1. Исходная очередь: ";
+    qPrint(q);
 
-    int pos, newVal;
-    cout << "Введите номер позиции (1..) и значение для добавления: ";
-    cin >> pos >> newVal;
-    insertAt(q, pos, newVal);
-    cout << "После добавления: ";
-    printQueue(q);
+    cout << "Введите базовое значение для вставок, индекс (с 0) и искомый элемент: ";
+    cin >> val >> idx >> targetVal;
 
-    int k;
-    cout << "Введите количество удаляемых элементов с конца очереди (K): ";
-    cin >> k;
-    removeLastK(q, k);
-    cout << "После удаления " << k << " элементов с конца: ";
-    printQueue(q);
+    qPushFront(q, val);
+    cout << "2а. Вставка " << val << " в начало: ";
+    qPrint(q);
 
-    if (saveToFile(q, filename))
-        cout << "Очередь записана в файл " << filename << "." << endl;
+    qPush(q, val + 1);
+    cout << "2б. Вставка " << val + 1 << " в конец: ";
+    qPrint(q);
 
-    clearQueue(q);
-    cout << "После уничтожения: ";
-    printQueue(q);
+    qInsertAtIndex(q, idx, val + 2);
+    cout << "2в. Вставка " << val + 2 << " по индексу " << idx << ": ";
+    qPrint(q);
 
-    loadFromFile(q, filename);
-    cout << "После восстановления из файла: ";
-    printQueue(q);
+    qInsertBeforeValue(q, targetVal, val + 3);
+    cout << "3а. Вставка " << val + 3 << " перед " << targetVal << ": ";
+    qPrint(q);
 
-    clearQueue(q);
+    qInsertAfterValue(q, targetVal, val + 4);
+    cout << "3б. Вставка " << val + 4 << " после " << targetVal << ": ";
+    qPrint(q);
+
+    cout << "Введите индекс (с 0) и количество K для удаления и добавления: ";
+    cin >> idx >> k;
+
+    qDeleteKFromIndex(q, idx, k);
+    cout << "4а. Удаление " << k << " эл. с индекса " << idx << ": ";
+    qPrint(q);
+
+    qAddKFromIndex(q, idx, k);
+    cout << "4б. Добавление " << k << " эл. с индекса " << idx << ": ";
+    qPrint(q);
+
+    qSortInsertionAsc(q);
+    cout << "6. Сортировка вставками (по возрастанию): ";
+    qPrint(q);
+
+    qDestroy(q);
+    cout << "7. После удаления очереди: ";
+    qPrint(q);
+
     return 0;
 }
